@@ -4,8 +4,8 @@ obj/
 dist/
 out/
 
-# Local Whisper models
-models/
+# Local Whisper models (root portable folder only — do not ignore src/.../Models/)
+/models/
 *.bin
 
 # IDE / Editor
