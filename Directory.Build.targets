@@ -1,0 +1,21 @@
+<Project>
+
+  <!-- Strip foreign OS/architecture Whisper native runtimes so each build only bundles its target RID -->
+  <Target Name="FilterWhisperNativeRuntimes"
+          BeforeTargets="AssignTargetPaths;GetCopyToOutputDirectoryItems;ComputeFilesToPublish"
+          Condition="'$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe'">
+    <PropertyGroup>
+      <_TargetRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</_TargetRid>
+      <_TargetRid Condition="'$(_TargetRid)' == '' and '$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture)' == 'Arm64'">win-arm64</_TargetRid>
+      <_TargetRid Condition="'$(_TargetRid)' == ''">win-x64</_TargetRid>
+    </PropertyGroup>
+    <ItemGroup>
+      <_ForeignWhisperRuntime Include="@(None)"
+        Condition="$([System.String]::Copy('%(None.TargetPath)').StartsWith('runtimes/'))
+                   and !$([System.String]::Copy('%(None.TargetPath)').StartsWith('runtimes/$(_TargetRid)/'))
+                   and !$([System.String]::Copy('%(None.TargetPath)').StartsWith('runtimes/vulkan/$(_TargetRid)/'))" />
+      <None Remove="@(_ForeignWhisperRuntime)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

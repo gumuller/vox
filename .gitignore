@@ -1,0 +1,25 @@
+# Build outputs
+bin/
+obj/
+dist/
+out/
+
+# Local Whisper models
+models/
+*.bin
+
+# IDE / Editor
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln.docstates
+
+# Test / OS artifacts
+TestResults/
+*.trx
+*.coverage
+Thumbs.db
+Desktop.ini
+.DS_Store

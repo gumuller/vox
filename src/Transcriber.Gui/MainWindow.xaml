@@ -1,0 +1,434 @@
+<Window x:Class="Transcriber.Gui.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="VOX Studio — Local Neural Audio Transcriber"
+        Width="1120" Height="760"
+        MinWidth="900" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        AllowDrop="True"
+        DragEnter="Window_DragEnter"
+        DragLeave="Window_DragLeave"
+        Drop="Window_Drop"
+        KeyDown="Window_KeyDown"
+        Background="{StaticResource BgObsidian}"
+        Foreground="{StaticResource TextPrimary}"
+        FontFamily="Segoe UI Variable Text, Segoe UI">
+
+    <Grid Margin="18,14,18,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ROW 0: TOP STUDIO BAR -->
+        <Border Grid.Row="0"
+                Background="{StaticResource BgCard}"
+                BorderBrush="{StaticResource BorderSubtle}"
+                BorderThickness="1"
+                CornerRadius="14"
+                Padding="16,11"
+                Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Brand Logo -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="38" Height="38" CornerRadius="10" Background="#0D1F30" BorderBrush="#194461" BorderThickness="1" Margin="0,0,12,0">
+                        <Canvas Width="26" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Rectangle Canvas.Left="1"  Canvas.Top="8"  Width="3" Height="6"  RadiusX="1.5" RadiusY="1.5" Fill="#00E5FF" />
+                            <Rectangle Canvas.Left="6"  Canvas.Top="4"  Width="3" Height="14" RadiusX="1.5" RadiusY="1.5" Fill="#38BDF8" />
+                            <Rectangle Canvas.Left="11" Canvas.Top="1"  Width="3" Height="20" RadiusX="1.5" RadiusY="1.5" Fill="#A78BFA" />
+                            <Rectangle Canvas.Left="16" Canvas.Top="5"  Width="3" Height="12" RadiusX="1.5" RadiusY="1.5" Fill="#34D399" />
+                            <Rectangle Canvas.Left="21" Canvas.Top="8"  Width="3" Height="6"  RadiusX="1.5" RadiusY="1.5" Fill="#00E5FF" />
+                        </Canvas>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="VOX" FontSize="18" FontWeight="Bold" Foreground="{StaticResource AccentCyan}" />
+                            <TextBlock Text=" STUDIO" FontSize="18" FontWeight="Light" Foreground="{StaticResource TextPrimary}" />
+                            <Border Background="#132238" BorderBrush="#233754" BorderThickness="1" CornerRadius="6" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="ArchPillText" Text="ARM64" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentViolet}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock x:Name="BackendSubtitleText" Text="whisper.cpp • 100% local &amp; private" FontSize="11.5" Foreground="{StaticResource TextMuted}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Model / Language Controls -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="MODEL" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                    <ComboBox x:Name="ModelCombo"
+                              Style="{StaticResource DarkComboBox}"
+                              Width="205"
+                              Margin="0,0,8,0"
+                              SelectionChanged="ModelCombo_SelectionChanged" />
+                    <Button Content="Models" Style="{StaticResource GhostButton}" Margin="0,0,14,0" Click="OpenModelsManager_Click" ToolTip="Download, remove, or load custom GGML models" />
+
+                    <TextBlock Text="LANG" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                    <ComboBox x:Name="LanguageCombo"
+                              Style="{StaticResource DarkComboBox}"
+                              Width="105"
+                              Margin="0,0,10,0"
+                              SelectionChanged="EngineSetting_Changed" />
+
+                    <CheckBox x:Name="TranslateToggle"
+                              Content="Translate → EN"
+                              Style="{StaticResource PillToggle}"
+                              Checked="EngineSetting_Changed"
+                              Unchecked="EngineSetting_Changed" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ROW 1: UPPER STUDIO DECK (FILE DROP + LIVE MIC/LOOPBACK) -->
+        <Grid Grid.Row="1" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="1.25*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT CARD: AUDIO / VIDEO FILE TRANSCRIPTION -->
+            <Border Grid.Column="0"
+                    Background="{StaticResource BgCard}"
+                    BorderBrush="{StaticResource BorderSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="14"
+                    Padding="15,13">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                        <TextBlock Text="FILE TRANSCRIBER" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentCyan}" VerticalAlignment="Center" />
+                        <TextBlock Text="MP3 • WAV • M4A • MP4 • FLAC • AAC" DockPanel.Dock="Right" HorizontalAlignment="Right" FontSize="10.5" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                    </DockPanel>
+
+                    <!-- Interactive Drag & Drop Zone -->
+                    <Border x:Name="DropZoneBorder"
+                            Grid.Row="1"
+                            Background="#0C1322"
+                            BorderBrush="#273A57"
+                            BorderThickness="1.5"
+                            CornerRadius="11"
+                            Padding="14,14"
+                            Cursor="Hand"
+                            MouseLeftButtonUp="DropZone_Click">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock x:Name="DropZoneHeadline"
+                                       Text="Drop audio or video files here"
+                                       HorizontalAlignment="Center"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimary}" />
+                            <TextBlock x:Name="DropZoneSubtext"
+                                       Text="or click to browse • multi-file batching supported"
+                                       HorizontalAlignment="Center"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource TextMuted}"
+                                       Margin="0,3,0,10" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button x:Name="BrowseFilesButton"
+                                        Content="Browse Files..."
+                                        Style="{StaticResource PrimaryButton}"
+                                        Padding="16,7"
+                                        Click="BrowseFiles_Click" />
+                                <Button x:Name="CancelFileButton"
+                                        Content="Cancel"
+                                        Style="{StaticResource GhostButton}"
+                                        Foreground="{StaticResource AccentCoral}"
+                                        Margin="8,0,0,0"
+                                        Visibility="Collapsed"
+                                        Click="CancelFile_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- File Progress Strip -->
+                    <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                        <DockPanel Margin="0,0,0,5">
+                            <TextBlock x:Name="FileStatusText" Text="Ready for local file transcription" FontSize="11.5" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="FileSpeedText" DockPanel.Dock="Right" HorizontalAlignment="Right" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AccentAmber}" />
+                        </DockPanel>
+                        <Border x:Name="FileProgressTrack" Background="{StaticResource BgInput}" CornerRadius="4" Height="6">
+                            <Border x:Name="FileProgressFill" Background="{StaticResource CyanVioletGradient}" CornerRadius="4" HorizontalAlignment="Left" Width="0" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- RIGHT CARD: LIVE MICROPHONE / SYSTEM AUDIO STUDIO -->
+            <Border x:Name="LiveCardBorder"
+                    Grid.Column="2"
+                    Background="{StaticResource BgCard}"
+                    BorderBrush="{StaticResource BorderSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="14"
+                    Padding="15,13">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Header + Source Toggle -->
+                    <DockPanel Grid.Row="0" Margin="0,0,0,9">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="LIVE STUDIO" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentMint}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <Border x:Name="LiveStatePill" Background="#132238" CornerRadius="6" Padding="8,2">
+                                <TextBlock x:Name="LiveStateText" Text="● READY" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" />
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                            <RadioButton x:Name="SourceMicRadio" Content="Microphone" Style="{StaticResource PillTabRadio}" GroupName="LiveSource" IsChecked="True" Checked="LiveSource_Changed" />
+                            <RadioButton x:Name="SourceLoopbackRadio" Content="System Audio" Style="{StaticResource PillTabRadio}" GroupName="LiveSource" Checked="LiveSource_Changed" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Device Picker -->
+                    <Grid Grid.Row="1" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="DeviceCombo" Grid.Column="0" Style="{StaticResource DarkComboBox}" />
+                        <Button Grid.Column="1" Content="↻" Style="{StaticResource GhostButton}" Padding="10,6" Margin="7,0,0,0" ToolTip="Refresh audio devices" Click="RefreshDevices_Click" />
+                    </Grid>
+
+                    <!-- 60fps Animated 36-Bar Neon Equalizer Canvas -->
+                    <Border Grid.Row="2"
+                            Background="#090F1D"
+                            BorderBrush="#1A2940"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="10,8"
+                            MinHeight="66">
+                        <Grid>
+                            <Canvas x:Name="VisualizerCanvas" SizeChanged="VisualizerCanvas_SizeChanged" ClipToBounds="True" />
+                            <TextBlock x:Name="LiveTimerText"
+                                       Text="00:00"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Top"
+                                       FontFamily="Cascadia Mono, Consolas"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextMuted}" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Live Controls + Sensitivity -->
+                    <Grid Grid.Row="3" Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Button x:Name="RecordButton"
+                                Grid.Column="0"
+                                Content="●  Start Live"
+                                Style="{StaticResource PrimaryButton}"
+                                Padding="18,8"
+                                Click="RecordButton_Click" />
+
+                        <Button x:Name="PauseButton"
+                                Grid.Column="1"
+                                Content="❚❚ Pause"
+                                Style="{StaticResource GhostButton}"
+                                Margin="8,0,0,0"
+                                IsEnabled="False"
+                                Click="PauseButton_Click" />
+
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="VAD" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="Voice Activity Detection sensitivity (lower = picks up quieter speech)" />
+                            <Slider x:Name="VadSlider"
+                                    Width="96"
+                                    Minimum="0.004"
+                                    Maximum="0.060"
+                                    Value="0.015"
+                                    VerticalAlignment="Center"
+                                    ToolTip="Voice Activity Detection threshold" />
+                            <TextBlock x:Name="VadValueText"
+                                       Text="0.015"
+                                       FontFamily="Cascadia Mono, Consolas"
+                                       FontSize="10.5"
+                                       Foreground="{StaticResource TextSecondary}"
+                                       VerticalAlignment="Center"
+                                       Margin="6,0,0,0"
+                                       Width="38" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ROW 2: MAIN TRANSCRIPT WORKSPACE -->
+        <Border Grid.Row="2"
+                Background="{StaticResource BgCard}"
+                BorderBrush="{StaticResource BorderSubtle}"
+                BorderThickness="1"
+                CornerRadius="14"
+                Padding="15,12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Workspace Toolbar -->
+                <Grid Grid.Row="0" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- View Mode Tabs -->
+                    <Border Grid.Column="0" Background="{StaticResource BgInput}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="3">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="TabTimeline" Content="Timeline" Style="{StaticResource PillTabRadio}" GroupName="ViewTab" IsChecked="True" Checked="ViewTab_Changed" />
+                            <RadioButton x:Name="TabText" Content="Text" Style="{StaticResource PillTabRadio}" GroupName="ViewTab" Checked="ViewTab_Changed" />
+                            <RadioButton x:Name="TabSrt" Content="SRT" Style="{StaticResource PillTabRadio}" GroupName="ViewTab" Checked="ViewTab_Changed" />
+                            <RadioButton x:Name="TabVtt" Content="VTT" Style="{StaticResource PillTabRadio}" GroupName="ViewTab" Checked="ViewTab_Changed" />
+                            <RadioButton x:Name="TabJson" Content="JSON" Style="{StaticResource PillTabRadio}" GroupName="ViewTab" Checked="ViewTab_Changed" />
+                            <RadioButton x:Name="TabMd" Content="Markdown" Style="{StaticResource PillTabRadio}" GroupName="ViewTab" Checked="ViewTab_Changed" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Prompt Context Input -->
+                    <Grid Grid.Column="1" Margin="12,0">
+                        <TextBox x:Name="PromptTextBox"
+                                 Style="{StaticResource DarkTextBox}"
+                                 ToolTip="Optional vocabulary or context prompt (e.g. product names, acronyms)"
+                                 TextChanged="PromptTextBox_TextChanged" />
+                        <TextBlock x:Name="PromptPlaceholder"
+                                   Text="Optional vocabulary / prompt hint (e.g. acronyms, names)..."
+                                   IsHitTestVisible="False"
+                                   Foreground="{StaticResource TextMuted}"
+                                   FontSize="12"
+                                   VerticalAlignment="Center"
+                                   Margin="12,0,0,0" />
+                    </Grid>
+
+                    <!-- Export / Copy / Clear -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <Button x:Name="CopyButton" Content="Copy" Style="{StaticResource GhostButton}" Margin="0,0,7,0" Click="Copy_Click" ToolTip="Copy transcript (Ctrl+Shift+C)" />
+                        <Button x:Name="ExportButton" Content="Export..." Style="{StaticResource GhostButton}" Margin="0,0,7,0" Click="Export_Click" ToolTip="Save transcript to TXT, SRT, VTT, JSON, or Markdown (Ctrl+S)" />
+                        <Button x:Name="ClearButton" Content="Clear" Style="{StaticResource GhostButton}" Foreground="{StaticResource TextSecondary}" Click="Clear_Click" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Transcript Content Area -->
+                <Grid Grid.Row="1">
+                    <!-- Empty State Watermark -->
+                    <StackPanel x:Name="EmptyStatePanel" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="Drop an audio file or press Start Live" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" />
+                        <TextBlock Text="Shortcuts:  Ctrl+O Browse  •  Ctrl+R Start/Stop Live  •  Space Pause  •  Ctrl+S Export"
+                                   FontSize="12" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" Margin="0,6,0,0" />
+                    </StackPanel>
+
+                    <!-- Timeline Cards View -->
+                    <ScrollViewer x:Name="TimelineScroll" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                        <ItemsControl x:Name="TimelineList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#0D1526"
+                                            BorderBrush="#1C2A40"
+                                            BorderThickness="1"
+                                            CornerRadius="10"
+                                            Padding="12,9"
+                                            Margin="0,0,4,7"
+                                            Cursor="Hand"
+                                            MouseLeftButtonUp="SegmentCard_Click"
+                                            ToolTip="Click to copy this segment">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0"
+                                                    Background="#0F2638"
+                                                    BorderBrush="#1B4965"
+                                                    BorderThickness="1"
+                                                    CornerRadius="6"
+                                                    Padding="8,3"
+                                                    VerticalAlignment="Top"
+                                                    Margin="0,1,12,0">
+                                                <TextBlock Text="{Binding TimeRange}"
+                                                           FontFamily="Cascadia Mono, Consolas"
+                                                           FontSize="11.5"
+                                                           Foreground="{StaticResource AccentCyan}" />
+                                            </Border>
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Text}"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="13.5"
+                                                       LineHeight="21"
+                                                       Foreground="{StaticResource TextPrimary}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!-- Raw / Formatted Text View -->
+                    <TextBox x:Name="FormattedTextBox"
+                             Style="{StaticResource DarkTextBox}"
+                             IsReadOnly="True"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             FontFamily="Cascadia Mono, Consolas"
+                             FontSize="12.5"
+                             Padding="12"
+                             Visibility="Collapsed" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- ROW 3: TELEMETRY FOOTER + INLINE MODEL DOWNLOAD PROGRESS -->
+        <Border Grid.Row="3"
+                Background="{StaticResource BgCard}"
+                BorderBrush="{StaticResource BorderSubtle}"
+                BorderThickness="1"
+                CornerRadius="11"
+                Padding="14,8"
+                Margin="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="ToastText" Text="Ready" FontSize="12" Foreground="{StaticResource AccentMint}" FontWeight="Medium" Margin="0,0,14,0" />
+                    <Border x:Name="ModelDownloadBarTrack" Width="180" Height="6" Background="{StaticResource BgInput}" CornerRadius="3" Visibility="Collapsed" VerticalAlignment="Center">
+                        <Border x:Name="ModelDownloadBarFill" Background="{StaticResource CyanVioletGradient}" CornerRadius="3" HorizontalAlignment="Left" Width="0" />
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="WordsStatText" Text="0 words" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,0,14,0" />
+                    <TextBlock x:Name="SegmentsStatText" Text="0 segments" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,0,14,0" />
+                    <TextBlock x:Name="DurationStatText" Text="00:00.00" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,0,14,0" />
+                    <TextBlock x:Name="SpeedStatText" Text="" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AccentAmber}" Margin="0,0,14,0" />
+                    <TextBlock x:Name="LangStatText" Text="lang: auto" FontSize="11.5" Foreground="{StaticResource AccentViolet}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

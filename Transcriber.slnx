@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Transcriber.Core/Transcriber.Core.csproj" />
+    <Project Path="src/Transcriber/Transcriber.csproj" />
+    <Project Path="src/Transcriber.Gui/Transcriber.Gui.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Transcriber.Tests/Transcriber.Tests.csproj" />
+  </Folder>
+</Solution>
